@@ -3532,6 +3532,8 @@
             ],
             "enum": [
               "secured_on",
+              "receives_income_from",
+              "recovery_from",
               "borrower_of",
               "repaid_by",
               "subordinated_to",
@@ -3849,6 +3851,18 @@
           "file_id": {
             "minLength": 1,
             "type": "string"
+          },
+          "source_alias_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source_document_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "source_binding": {
             "type": "object",
@@ -5598,185 +5612,6 @@
               ]
             }
           },
-          "evidence_assertion_ids": {
-            "type": "array",
-            "items": {
-              "minLength": 1,
-              "type": "string"
-            }
-          },
-          "evidence": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "file_id": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "document_type": {
-                  "type": "string",
-                  "enum": [
-                    "investment_memorandum",
-                    "brochure",
-                    "teaser",
-                    "hotel_operator_pack",
-                    "developer_cv",
-                    "development_appraisal",
-                    "asset_liability_statement",
-                    "valuation_report",
-                    "monitoring_surveyor_report",
-                    "building_survey",
-                    "environmental_report",
-                    "titledocuments",
-                    "lease_tenancy_agreement",
-                    "planning_documents",
-                    "structure_chart",
-                    "financial_model",
-                    "rent_roll",
-                    "construction_contract_cost_plan",
-                    "agency_market_report",
-                    "comparable_evidence_schedule",
-                    "facility_agreement",
-                    "term_sheet",
-                    "intercreditor_agreement",
-                    "guarantee_agreement",
-                    "security_agreement",
-                    "acquisition_agreement",
-                    "jv_agreement",
-                    "offering_memorandum",
-                    "mandate",
-                    "other"
-                  ]
-                },
-                "pdf_page": {
-                  "minimum": 1,
-                  "type": [
-                    "number",
-                    "null"
-                  ]
-                },
-                "sheet_name": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "section": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "table": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "row": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "column": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "quote": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "span_start": {
-                  "minimum": 0,
-                  "type": [
-                    "number",
-                    "null"
-                  ]
-                },
-                "span_end": {
-                  "minimum": 0,
-                  "type": [
-                    "number",
-                    "null"
-                  ]
-                },
-                "bbox": {
-                  "type": [
-                    "array",
-                    "null"
-                  ],
-                  "items": {
-                    "type": "number"
-                  }
-                },
-                "table_id": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "cell_ids": {
-                  "type": [
-                    "array",
-                    "null"
-                  ],
-                  "items": {
-                    "type": "string"
-                  }
-                },
-                "page_artifact_hash": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "parser_version": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "evidence_role": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "enum": [
-                    "direct",
-                    "supporting",
-                    "derived",
-                    null
-                  ]
-                },
-                "derived_from_assertion_ids": {
-                  "type": [
-                    "array",
-                    "null"
-                  ],
-                  "items": {
-                    "type": "string"
-                  }
-                }
-              },
-              "required": [
-                "file_id",
-                "document_type",
-                "pdf_page",
-                "sheet_name",
-                "section",
-                "table",
-                "row",
-                "column",
-                "quote"
-              ]
-            }
-          },
           "cashflow_schedule": {
             "type": [
               "object",
@@ -6003,6 +5838,185 @@
               "scheduled",
               "evidence"
             ]
+          },
+          "evidence_assertion_ids": {
+            "type": "array",
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "file_id": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "document_type": {
+                  "type": "string",
+                  "enum": [
+                    "investment_memorandum",
+                    "brochure",
+                    "teaser",
+                    "hotel_operator_pack",
+                    "developer_cv",
+                    "development_appraisal",
+                    "asset_liability_statement",
+                    "valuation_report",
+                    "monitoring_surveyor_report",
+                    "building_survey",
+                    "environmental_report",
+                    "titledocuments",
+                    "lease_tenancy_agreement",
+                    "planning_documents",
+                    "structure_chart",
+                    "financial_model",
+                    "rent_roll",
+                    "construction_contract_cost_plan",
+                    "agency_market_report",
+                    "comparable_evidence_schedule",
+                    "facility_agreement",
+                    "term_sheet",
+                    "intercreditor_agreement",
+                    "guarantee_agreement",
+                    "security_agreement",
+                    "acquisition_agreement",
+                    "jv_agreement",
+                    "offering_memorandum",
+                    "mandate",
+                    "other"
+                  ]
+                },
+                "pdf_page": {
+                  "minimum": 1,
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "sheet_name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "section": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "table": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "row": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "column": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "quote": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "span_start": {
+                  "minimum": 0,
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "span_end": {
+                  "minimum": 0,
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "bbox": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "table_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "cell_ids": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "page_artifact_hash": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "parser_version": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "evidence_role": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "direct",
+                    "supporting",
+                    "derived",
+                    null
+                  ]
+                },
+                "derived_from_assertion_ids": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "file_id",
+                "document_type",
+                "pdf_page",
+                "sheet_name",
+                "section",
+                "table",
+                "row",
+                "column",
+                "quote"
+              ]
+            }
           }
         },
         "required": [
@@ -6017,6 +6031,933 @@
           "lines",
           "evidence_assertion_ids",
           "evidence"
+        ]
+      }
+    },
+    "development_cost_schedule": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "valid_through": {
+          "type": "string"
+        },
+        "roll_forward_required": {
+          "type": "boolean"
+        },
+        "schedule_id": {
+          "type": "string"
+        },
+        "schedule_version": {
+          "type": "string"
+        },
+        "subject_ids": {
+          "type": "array",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "perimeter": {
+          "type": "string",
+          "enum": [
+            "financed",
+            "project_context"
+          ]
+        },
+        "schedule_coverage": {
+          "type": "string",
+          "enum": [
+            "exhaustive",
+            "partial",
+            "unknown"
+          ]
+        },
+        "cost_basis": {
+          "type": "string",
+          "enum": [
+            "total_including_sunk",
+            "remaining_only",
+            "unknown"
+          ]
+        },
+        "as_of_date": {
+          "type": "string"
+        },
+        "total": {
+          "type": "object",
+          "properties": {
+            "amount": {
+              "pattern": "^-?\\d+(?:\\.\\d+)?$",
+              "description": "Exact decimal amount represented as a string; never a JavaScript number.",
+              "type": "string"
+            },
+            "currency": {
+              "pattern": "^[a-zA-Z]{3}$",
+              "description": "ISO-4217 3-letter currency code (e.g. gbp, usd, eur). Null only when the source omits it.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "amount",
+            "currency"
+          ]
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "row_role": {
+                "type": "string",
+                "enum": [
+                  "component",
+                  "subtotal",
+                  "total",
+                  "memo"
+                ]
+              },
+              "inclusion_policy": {
+                "type": "string",
+                "enum": [
+                  "include",
+                  "exclude"
+                ]
+              },
+              "member_row_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "phase_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "construction",
+                  "land",
+                  "professional_fees",
+                  "finance",
+                  "contingency",
+                  "other"
+                ]
+              },
+              "cost_timing": {
+                "type": "string",
+                "enum": [
+                  "sunk",
+                  "remaining",
+                  "unknown"
+                ]
+              },
+              "amount": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "pattern": "^-?\\d+(?:\\.\\d+)?$",
+                    "description": "Exact decimal amount represented as a string; never a JavaScript number.",
+                    "type": "string"
+                  },
+                  "currency": {
+                    "pattern": "^[a-zA-Z]{3}$",
+                    "description": "ISO-4217 3-letter currency code (e.g. gbp, usd, eur). Null only when the source omits it.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ]
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "file_id": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "document_type": {
+                      "type": "string",
+                      "enum": [
+                        "investment_memorandum",
+                        "brochure",
+                        "teaser",
+                        "hotel_operator_pack",
+                        "developer_cv",
+                        "development_appraisal",
+                        "asset_liability_statement",
+                        "valuation_report",
+                        "monitoring_surveyor_report",
+                        "building_survey",
+                        "environmental_report",
+                        "titledocuments",
+                        "lease_tenancy_agreement",
+                        "planning_documents",
+                        "structure_chart",
+                        "financial_model",
+                        "rent_roll",
+                        "construction_contract_cost_plan",
+                        "agency_market_report",
+                        "comparable_evidence_schedule",
+                        "facility_agreement",
+                        "term_sheet",
+                        "intercreditor_agreement",
+                        "guarantee_agreement",
+                        "security_agreement",
+                        "acquisition_agreement",
+                        "jv_agreement",
+                        "offering_memorandum",
+                        "mandate",
+                        "other"
+                      ]
+                    },
+                    "pdf_page": {
+                      "minimum": 1,
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "sheet_name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "section": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "table": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "row": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "column": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "quote": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "span_start": {
+                      "minimum": 0,
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "span_end": {
+                      "minimum": 0,
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "bbox": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    "table_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "cell_ids": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "page_artifact_hash": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "parser_version": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "evidence_role": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "direct",
+                        "supporting",
+                        "derived",
+                        null
+                      ]
+                    },
+                    "derived_from_assertion_ids": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "file_id",
+                    "document_type",
+                    "pdf_page",
+                    "sheet_name",
+                    "section",
+                    "table",
+                    "row",
+                    "column",
+                    "quote"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "phase_id",
+              "category",
+              "cost_timing",
+              "amount",
+              "evidence"
+            ]
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "file_id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "document_type": {
+                "type": "string",
+                "enum": [
+                  "investment_memorandum",
+                  "brochure",
+                  "teaser",
+                  "hotel_operator_pack",
+                  "developer_cv",
+                  "development_appraisal",
+                  "asset_liability_statement",
+                  "valuation_report",
+                  "monitoring_surveyor_report",
+                  "building_survey",
+                  "environmental_report",
+                  "titledocuments",
+                  "lease_tenancy_agreement",
+                  "planning_documents",
+                  "structure_chart",
+                  "financial_model",
+                  "rent_roll",
+                  "construction_contract_cost_plan",
+                  "agency_market_report",
+                  "comparable_evidence_schedule",
+                  "facility_agreement",
+                  "term_sheet",
+                  "intercreditor_agreement",
+                  "guarantee_agreement",
+                  "security_agreement",
+                  "acquisition_agreement",
+                  "jv_agreement",
+                  "offering_memorandum",
+                  "mandate",
+                  "other"
+                ]
+              },
+              "pdf_page": {
+                "minimum": 1,
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "sheet_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "section": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "table": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "row": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "column": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "quote": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "span_start": {
+                "minimum": 0,
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "span_end": {
+                "minimum": 0,
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "bbox": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "number"
+                }
+              },
+              "table_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "cell_ids": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "page_artifact_hash": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "parser_version": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence_role": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "direct",
+                  "supporting",
+                  "derived",
+                  null
+                ]
+              },
+              "derived_from_assertion_ids": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "file_id",
+              "document_type",
+              "pdf_page",
+              "sheet_name",
+              "section",
+              "table",
+              "row",
+              "column",
+              "quote"
+            ]
+          }
+        }
+      },
+      "required": [
+        "subject_ids",
+        "perimeter",
+        "schedule_coverage",
+        "cost_basis",
+        "as_of_date",
+        "total",
+        "rows",
+        "evidence"
+      ]
+    },
+    "developer_equity_schedule": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "schedule_coverage": {
+          "type": "string",
+          "enum": [
+            "exhaustive",
+            "partial",
+            "unknown"
+          ]
+        },
+        "scheduled": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "amount": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "minLength": 1,
+                    "description": "Exact decimal string as stated; do not round or calculate.",
+                    "type": "string"
+                  },
+                  "currency": {
+                    "minLength": 3,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ]
+              }
+            },
+            "required": [
+              "date",
+              "amount"
+            ]
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "file_id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "document_type": {
+                "type": "string",
+                "enum": [
+                  "investment_memorandum",
+                  "brochure",
+                  "teaser",
+                  "hotel_operator_pack",
+                  "developer_cv",
+                  "development_appraisal",
+                  "asset_liability_statement",
+                  "valuation_report",
+                  "monitoring_surveyor_report",
+                  "building_survey",
+                  "environmental_report",
+                  "titledocuments",
+                  "lease_tenancy_agreement",
+                  "planning_documents",
+                  "structure_chart",
+                  "financial_model",
+                  "rent_roll",
+                  "construction_contract_cost_plan",
+                  "agency_market_report",
+                  "comparable_evidence_schedule",
+                  "facility_agreement",
+                  "term_sheet",
+                  "intercreditor_agreement",
+                  "guarantee_agreement",
+                  "security_agreement",
+                  "acquisition_agreement",
+                  "jv_agreement",
+                  "offering_memorandum",
+                  "mandate",
+                  "other"
+                ]
+              },
+              "pdf_page": {
+                "minimum": 1,
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "sheet_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "section": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "table": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "row": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "column": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "quote": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "span_start": {
+                "minimum": 0,
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "span_end": {
+                "minimum": 0,
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "bbox": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "number"
+                }
+              },
+              "table_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "cell_ids": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "page_artifact_hash": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "parser_version": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence_role": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "direct",
+                  "supporting",
+                  "derived",
+                  null
+                ]
+              },
+              "derived_from_assertion_ids": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "file_id",
+              "document_type",
+              "pdf_page",
+              "sheet_name",
+              "section",
+              "table",
+              "row",
+              "column",
+              "quote"
+            ]
+          }
+        }
+      },
+      "required": [
+        "schedule_coverage",
+        "scheduled",
+        "evidence"
+      ]
+    },
+    "funding_order": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "funding_order_evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "file_id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "document_type": {
+            "type": "string",
+            "enum": [
+              "investment_memorandum",
+              "brochure",
+              "teaser",
+              "hotel_operator_pack",
+              "developer_cv",
+              "development_appraisal",
+              "asset_liability_statement",
+              "valuation_report",
+              "monitoring_surveyor_report",
+              "building_survey",
+              "environmental_report",
+              "titledocuments",
+              "lease_tenancy_agreement",
+              "planning_documents",
+              "structure_chart",
+              "financial_model",
+              "rent_roll",
+              "construction_contract_cost_plan",
+              "agency_market_report",
+              "comparable_evidence_schedule",
+              "facility_agreement",
+              "term_sheet",
+              "intercreditor_agreement",
+              "guarantee_agreement",
+              "security_agreement",
+              "acquisition_agreement",
+              "jv_agreement",
+              "offering_memorandum",
+              "mandate",
+              "other"
+            ]
+          },
+          "pdf_page": {
+            "minimum": 1,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "sheet_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "section": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "table": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "row": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "column": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "span_start": {
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "span_end": {
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "bbox": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "number"
+            }
+          },
+          "table_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cell_ids": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "page_artifact_hash": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "parser_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidence_role": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "direct",
+              "supporting",
+              "derived",
+              null
+            ]
+          },
+          "derived_from_assertion_ids": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "file_id",
+          "document_type",
+          "pdf_page",
+          "sheet_name",
+          "section",
+          "table",
+          "row",
+          "column",
+          "quote"
         ]
       }
     },
@@ -6748,6 +7689,17 @@
             "minLength": 1,
             "type": "string"
           },
+          "income_role": {
+            "type": "string",
+            "enum": [
+              "occupational",
+              "superior",
+              "duplicate_fragment"
+            ]
+          },
+          "reconciled_to_lease_id": {
+            "type": "string"
+          },
           "asset_id": {
             "type": [
               "string",
@@ -7056,6 +8008,10 @@
           "id": {
             "minLength": 1,
             "type": "string"
+          },
+          "physical_unit_count": {
+            "minimum": 1,
+            "type": "number"
           },
           "asset_id": {
             "type": [
@@ -10879,6 +11835,8 @@
             "type": "string",
             "enum": [
               "secured_on",
+              "receives_income_from",
+              "recovery_from",
               "borrower_of",
               "repaid_by",
               "subordinated_to",
@@ -14210,415 +15168,6 @@
           "tiers",
           "evidence_assertion_ids",
           "evidence"
-        ]
-      }
-    },
-    "developer_equity_schedule": {
-      "type": [
-        "object",
-        "null"
-      ],
-      "properties": {
-        "schedule_coverage": {
-          "type": "string",
-          "enum": [
-            "exhaustive",
-            "partial",
-            "unknown"
-          ]
-        },
-        "scheduled": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "date": {
-                "minLength": 1,
-                "type": "string"
-              },
-              "amount": {
-                "type": "object",
-                "properties": {
-                  "amount": {
-                    "minLength": 1,
-                    "description": "Exact decimal string as stated; do not round or calculate.",
-                    "type": "string"
-                  },
-                  "currency": {
-                    "minLength": 3,
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "amount",
-                  "currency"
-                ]
-              }
-            },
-            "required": [
-              "date",
-              "amount"
-            ]
-          }
-        },
-        "evidence": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "file_id": {
-                "minLength": 1,
-                "type": "string"
-              },
-              "document_type": {
-                "type": "string",
-                "enum": [
-                  "investment_memorandum",
-                  "brochure",
-                  "teaser",
-                  "hotel_operator_pack",
-                  "developer_cv",
-                  "development_appraisal",
-                  "asset_liability_statement",
-                  "valuation_report",
-                  "monitoring_surveyor_report",
-                  "building_survey",
-                  "environmental_report",
-                  "titledocuments",
-                  "lease_tenancy_agreement",
-                  "planning_documents",
-                  "structure_chart",
-                  "financial_model",
-                  "rent_roll",
-                  "construction_contract_cost_plan",
-                  "agency_market_report",
-                  "comparable_evidence_schedule",
-                  "facility_agreement",
-                  "term_sheet",
-                  "intercreditor_agreement",
-                  "guarantee_agreement",
-                  "security_agreement",
-                  "acquisition_agreement",
-                  "jv_agreement",
-                  "offering_memorandum",
-                  "mandate",
-                  "other"
-                ]
-              },
-              "pdf_page": {
-                "minimum": 1,
-                "type": [
-                  "number",
-                  "null"
-                ]
-              },
-              "sheet_name": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "section": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "table": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "row": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "column": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "quote": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "span_start": {
-                "minimum": 0,
-                "type": [
-                  "number",
-                  "null"
-                ]
-              },
-              "span_end": {
-                "minimum": 0,
-                "type": [
-                  "number",
-                  "null"
-                ]
-              },
-              "bbox": {
-                "type": [
-                  "array",
-                  "null"
-                ],
-                "items": {
-                  "type": "number"
-                }
-              },
-              "table_id": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "cell_ids": {
-                "type": [
-                  "array",
-                  "null"
-                ],
-                "items": {
-                  "type": "string"
-                }
-              },
-              "page_artifact_hash": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "parser_version": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "evidence_role": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "enum": [
-                  "direct",
-                  "supporting",
-                  "derived",
-                  null
-                ]
-              },
-              "derived_from_assertion_ids": {
-                "type": [
-                  "array",
-                  "null"
-                ],
-                "items": {
-                  "type": "string"
-                }
-              }
-            },
-            "required": [
-              "file_id",
-              "document_type",
-              "pdf_page",
-              "sheet_name",
-              "section",
-              "table",
-              "row",
-              "column",
-              "quote"
-            ]
-          }
-        }
-      },
-      "required": [
-        "schedule_coverage",
-        "scheduled",
-        "evidence"
-      ]
-    },
-    "funding_order": {
-      "type": [
-        "array",
-        "null"
-      ],
-      "items": {
-        "minLength": 1,
-        "type": "string"
-      }
-    },
-    "funding_order_evidence": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "file_id": {
-            "minLength": 1,
-            "type": "string"
-          },
-          "document_type": {
-            "type": "string",
-            "enum": [
-              "investment_memorandum",
-              "brochure",
-              "teaser",
-              "hotel_operator_pack",
-              "developer_cv",
-              "development_appraisal",
-              "asset_liability_statement",
-              "valuation_report",
-              "monitoring_surveyor_report",
-              "building_survey",
-              "environmental_report",
-              "titledocuments",
-              "lease_tenancy_agreement",
-              "planning_documents",
-              "structure_chart",
-              "financial_model",
-              "rent_roll",
-              "construction_contract_cost_plan",
-              "agency_market_report",
-              "comparable_evidence_schedule",
-              "facility_agreement",
-              "term_sheet",
-              "intercreditor_agreement",
-              "guarantee_agreement",
-              "security_agreement",
-              "acquisition_agreement",
-              "jv_agreement",
-              "offering_memorandum",
-              "mandate",
-              "other"
-            ]
-          },
-          "pdf_page": {
-            "minimum": 1,
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "sheet_name": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "section": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "table": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "row": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "column": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "quote": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "span_start": {
-            "minimum": 0,
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "span_end": {
-            "minimum": 0,
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "bbox": {
-            "type": [
-              "array",
-              "null"
-            ],
-            "items": {
-              "type": "number"
-            }
-          },
-          "table_id": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "cell_ids": {
-            "type": [
-              "array",
-              "null"
-            ],
-            "items": {
-              "type": "string"
-            }
-          },
-          "page_artifact_hash": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "parser_version": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "evidence_role": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "enum": [
-              "direct",
-              "supporting",
-              "derived",
-              null
-            ]
-          },
-          "derived_from_assertion_ids": {
-            "type": [
-              "array",
-              "null"
-            ],
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "file_id",
-          "document_type",
-          "pdf_page",
-          "sheet_name",
-          "section",
-          "table",
-          "row",
-          "column",
-          "quote"
         ]
       }
     }

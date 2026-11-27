@@ -97,6 +97,7 @@ fn domain_issues(doc: &Value) -> Vec<Issue> {
     lifecycle(cd, &mut out);
     dated_funding_contract(cd, &mut out);
     enums_and_formats(cd, &mut out);
+    flat_valuation_scale(doc, &mut out);
     projection(doc, cd, &mut out);
     completeness(doc, cd, &mut out);
     out
@@ -868,6 +869,42 @@ fn enums_and_formats(cd: &Value, out: &mut Vec<Issue>) {
     }
 }
 
+/// Flat prices and GDV feed yield and profit calculations even when no
+/// canonical valuation was emitted. Ask for source review of a suspect scale
+/// without guessing a multiplier or comparing different currencies/scopes.
+fn flat_valuation_scale(doc: &Value, out: &mut Vec<Issue>) {
+    let details = &doc["details"];
+    for (field, comparator) in [
+        ("gross_development_value", "total_development_cost"),
+        ("asking_price", "passing_rent_per_annum"),
+        ("purchase_price", "passing_rent_per_annum"),
+    ] {
+        let valuation = &details[field];
+        let reference = &details[comparator];
+        let has_scope =
+            valuation["scope"].as_str().is_some() && valuation["scope"] == reference["scope"];
+        let currency = valuation["value"]["currency"].as_str();
+        let same_currency = currency
+            .zip(reference["value"]["currency"].as_str())
+            .is_some_and(|(a, b)| a.eq_ignore_ascii_case(b));
+        if !has_scope || !same_currency {
+            continue;
+        }
+        let Some((value, base)) =
+            amount_of(&valuation["value"]).zip(amount_of(&reference["value"]))
+        else {
+            continue;
+        };
+        if value.is_finite() && base.is_finite() && value > 0.0 && base >= 1_000.0 * value {
+            out.push(Issue::error(
+                "flat_valuation_scale_unresolved",
+                format!("details.{field}"),
+                format!("{field} is at least 1,000 times smaller than {comparator} on the same recorded scope and currency. Verify the source amount and denomination, and retain an unresolved amount if the scale cannot be established."),
+            ));
+        }
+    }
+}
+
 // 10–12. Projection consistency
 fn projection(doc: &Value, cd: &Value, out: &mut Vec<Issue>) {
     let focus_id = cd
@@ -1298,6 +1335,26 @@ mod tests {
         d["canonical_deal"]["facilities"][0]["commitment"]["amount"] = json!("25.75");
         let issues = validate(&d);
         assert!(issues.iter().any(|i| i.code == "amount_millions_shorthand"));
+    }
+
+    #[test]
+    fn small_flat_gdv_requires_source_review_only_on_comparable_scope() {
+        let mut d = valid_doc();
+        d["details"]["gross_development_value"] =
+            json!({"scope": "project", "value": {"amount": "22.815", "currency": "gbp"}});
+        d["details"]["total_development_cost"] =
+            json!({"scope": "project", "value": {"amount": "14970000", "currency": "GBP"}});
+        let scale_issue = |doc: &Value| {
+            domain_issues(doc)
+                .iter()
+                .any(|i| i.code == "flat_valuation_scale_unresolved")
+        };
+        assert!(scale_issue(&d));
+        d["details"]["total_development_cost"]["scope"] = json!("deal");
+        assert!(!scale_issue(&d));
+        d["details"]["total_development_cost"]["scope"] = json!("project");
+        d["details"]["gross_development_value"]["value"]["amount"] = json!("22815000");
+        assert!(!scale_issue(&d));
     }
 
     #[test]

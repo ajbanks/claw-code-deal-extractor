@@ -193,7 +193,26 @@ Return JSON:
   "focus_resolution_status": "resolved" | "ambiguous" | "unresolved",
   "candidate_facility_ids": [...],
   "document_annotations": [...],
-  "parties": [...]
+  "parties": [...],
+  "assets": [...],
+  "deal_scope": null,
+  "tranches": [...],
+  "facility_parties": [...],
+  "funding_order": null | [...],
+  "funding_order_evidence": [...],
+  "developer_equity_schedule": null | {...},
+  "agreements": [...],
+  "covenants": [...],
+  "conditions_precedent": [...],
+  "prepayment_terms": [...],
+  "obligations": [...],
+  "legal_entities": [...],
+  "security_classes": [...],
+  "ownership_interests": [...],
+  "capital_commitments": [...],
+  "economic_events": [...],
+  "economic_rights": [...],
+  "waterfall_definitions": [...]
 }
 
 ## CLASSIFICATION
@@ -244,6 +263,12 @@ The focus is the NEW money being requested — not repaid/existing/proposed debt
 - If exactly one facility has disposition "requested", that is the focus.
 - If NO facility is being requested (a structured transaction such as sale & leaseback, forward purchase, promotion agreement, or an extension/variation of existing debt), leave focus_facility_id null — do not point it at an existing facility.
 - A maturity extension or amendment asks to vary an EXISTING facility, not to take new money — mark that facility disposition "existing" and focus_facility_id null.
+
+## CAPITAL PERIMETER AND GOVERNING TERMS
+- A direct property purchase on the investor's behalf is an equity acquisition even when financed with debt. Retain the underlying commitments, drawn balances, investor participation, initial contribution, committed equity, contributed equity and residual funding requirement as distinct facts. A funding plug is not a source. Do not use an investor's participation as the borrower facility or a target return as a contractual coupon.
+- Map only evidenced assets and financed phases in deal_scope. Keep the exact borrowing and lending parties, beneficial sponsor, guarantees and security perimeter distinct. Numbers applying to the whole project must not be attributed to a financed phase.
+- For a stated JV, fund or equity subscription, distinguish legal entity, security class, ownership and distribution rights. Use capital_commitments for funding obligations, economic_events for explicitly dated capital calls, contributions or distributions, and waterfall_definitions for stated priority, hurdle, splits, catch-up or clawback. Record cash actually paid separately from obligations and targets. Use only stated terms, exact source anchors and linked IDs. Leave unquantified alternatives open.
+- Preserve governing agreement, covenant thresholds and tests, conditions precedent, and prepayment or extension terms as separate source-anchored records. Keep the draft, proposed, executed, superseded and subject-to-confirmation status where stated. Preserve repayment and funding triggers, caps, dates, counterparties and applicable instruments. If identity or terms are unknown, leave them unresolved. Use the supplied canonical field names and omit unevidenced optional collections.
 
 ## CAPITAL EVENTS
 { id, facility_id, event_type, effective_date, trigger, amount, resulting_balance, evidence }.
@@ -316,6 +341,9 @@ RULES:
 ## PHASES
 For each: { id, name, sequence, status, unit_count }.
 
+## DATED COSTS AND EQUITY
+Return the optional canonical fields construction_budgets, development_cost_schedule and developer_equity_schedule alongside details and valuations. Copy only source-stated schedules. Separate sunk costs, cost to complete, contingency, finance and exit costs, and avoid counting a subtotal and its components twice. Record an exhaustive schedule only when the source establishes its completeness for that perimeter and timing. Preserve the exact dated amount in currency units, with a source quote and PDF folio or worksheet cells. Leave dates unresolved where only relative timing is known. Preserve committed and already injected equity separately from requested or balancing equity.
+
 ## ORDERED EXIT SEQUENCE
 Extract `exit_sequence` only when the source explicitly states at least two ordered exit or repayment steps (for example, refinance at practical completion followed by unit sales, or a stated primary exit followed by a fallback). A single exit-plan sentence or unordered alternatives are not enough.
 Return `exit_sequence` as null when the evidence does not establish an order. Otherwise return `{ "version": "exit-sequence-v1", "steps": [...] }`. Each step must include stable `id`, contiguous integer `order` starting at 1, `kind` (`refinance|sale|disposal|repayment`), exact `subject_id` from the canonical facility IDs in CONTEXT or a phase ID you emit in this response, `predecessor_step_id` (null for step 1; preceding step ID thereafter), `trigger` (`date|event|condition` plus source wording), and `expected_timing` (`value` plus `basis`: contractual only for a stated contractual term/date, modelled only when a source model states it, or assumed only with an existing assumption record).
@@ -357,17 +385,25 @@ Extract these KPIs from the documents if explicitly stated:
 Set value to null for KPIs not stated or not computable from the documents."#;
 
 /// Pass B sub-pass 2: the income side — tenancy schedule, rents, yields,
-/// lease metrics. Returns {"details": {...}} only.
-pub const PASS_B_INCOME: &str = r#"## DETAILS
+/// lease metrics and source assertions.
+pub const PASS_B_INCOME: &str = r#"## INCOME SOURCE ASSERTIONS
+Return candidate AtomicAssertion records for the stated income and market evidence. Use stable unique IDs prefixed with `income:`, status "candidate", source_type "extracted", and exact corpus filenames. One fact per assertion. Cite a verbatim quote and the one-based PDF page, or the exact worksheet and cell coordinates for spreadsheet evidence. Omit unanchored assertions.
+- For a subject tenancy schedule, use subject_type "unit" and one consistent subject_candidate_key per scheduled demise across all its assertions. Emit unit_identifier, tenant_name, unit_passing_rent (annual money), unit_area, lease_start, lease_expiry and break_date only where their separate columns state them. Use the same explicit unit identifier in details. Keep grouped units on one agreement, preserve the aggregate rent and area once, and populate physical_unit_count only when the identifiers explicitly establish the number.
+- A superior/head lease is title evidence and ground rent is an outgoing. Neither is an occupational lease. Keep vendor guarantees, rent top-ups, licence income and ancillary agreements separate. Preserve stated dates, duration, payer, trigger and any cap as evidence. A duration without a commencement date does not establish either calendar endpoint. Do not allocate a mixed rent and support amount where the split is unknown.
+- Emit dated broker comparables with subject_type "asset" and one stable key prefixed with `comparable_` per transaction. Use comparable_date, comparable_consideration, comparable_yield, comparable_rent_psf and comparable_area as stated; preserve area basis, qualifying terms and the original date precision in the quote. Comparable attributes never populate the subject rent roll or market value.
+
+## DETAILS
 You MUST extract these fields (with value from the documents, NOT null unless truly absent):
 - commercial_units: FULL tenancy schedule when the documents contain one — for each let unit: unit_identifier, tenant_name, unit_area: { value, unit }, unit_passing_rent: { amount, currency }, unit_passing_rent_per_area_unit, unit_erv, unit_lease_start, unit_lease_expiry, unit_break_date (YYYY-MM-DD), unit_break_penalty { amount, currency }, unit_break_notice_months, unit_extension_approach, unit_lease_notes (rent-free, exclusivity, other stated per-unit terms), lease_type (e.g. FRI, IRI), epc_rating, rent_review_mechanism, rent_review_frequency, rent_review_next_due. Populate EVERY field the schedule states — tenant, rent and lease dates are the point of the schedule. For unlet/development units emit the unit with the fields that exist only.
-- unit_passing_rent must be a money object with a numeric amount and ISO currency, not a quoted string such as "£77,793". Preserve the original source literal in evidence.
+- unit_passing_rent must be a money object with a numeric amount and ISO currency. Preserve the original source literal in evidence. Keep annual rent separate from rent per sq ft.
+- Each PDF schedule row should carry source_file_id (exact corpus filename), source_page (one-based page) and evidence_text (verbatim row text on that page). Use ISO dates for commencement, expiry, reviews and breaks; leave unknown dates null. Cite spreadsheet rows in the assertions.
+- Keep dated passing rent, marketed rent including support, vendor quoted yield and any market rent or valuation scenario on their source bases. Do not create NOI from gross rent, take an indicative benchmark as contracted rent, or infer current occupancy from a historical schedule.
 - A rent-review date and a break-option date are separate schedule columns. Do not copy a break date into the review field unless both columns expressly state it. The asset summary may use only the earliest expressly stated review date, with its unit attribution.
 - tenants: flat array of every distinct tenant name
 - key_tenant: { name, rent_percentage, credit_rating, track_record } — largest tenant by income share
 - passing_rent_per_annum, passing_rent_per_area_unit, net_initial_yield, equivalent_yield, reversionary_yield, stabilised_yield, estimated_rental_value — stated asset-level income and yield figures
 - wault_to_break, wault_to_expiry — weighted-average unexpired lease term, stated or schedule-derivable
-- vacancy_rate, vacant_area, vacant_possession — stated vacancy metrics
+- vacancy_rate, vacant_area, vacant_possession — stated vacancy metrics. Capture occupancy at the stated date and its basis (unit count, area, rooms or beds). Keep occupied, vacant, pre-let, under offer and unverified distinct. A vendor-guaranteed vacancy remains vacant. For hotel, PBSA and other operating assets, preserve reported operating metrics by period and distinguish operating revenue, budget and rental income.
 - lease_length_remaining, tenure_length, rent_review_mechanism, rent_review_frequency, rent_review_next_due, tenant_credit_rating — asset-level lease/tenure facts
 - net_operating_income, ground_rent_per_annum, operating_costs — stated income/cost figures
 - Income totals are WHOLE-SCHEME: estimated_rental_value and net_operating_income cover every rental stream the schedule shows (residential + commercial + parking/ancillary). When the schedule states a count and a rate but no printed total, derive it (e.g. 208 spaces × £175/month × 12 = £436,800/yr) and note the derivation in notes. A stated opex % applies to the same whole-scheme gross.

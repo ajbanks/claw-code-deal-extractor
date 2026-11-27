@@ -36,6 +36,7 @@ const CD_ACTIVE_FIELDS: &[&str] = &[
     "planning_applications",
     "valuations",
     "construction_budgets",
+    "development_cost_schedule",
     "developer_equity_schedule",
     "funding_order",
     "funding_order_evidence",

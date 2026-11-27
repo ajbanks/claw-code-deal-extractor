@@ -500,6 +500,7 @@ pub async fn run_multi_pass(
 
     // ── Conform → validate & repair ─────────────────────────────────────
     let mut document = document;
+    carry_structured_inputs(&mut document["canonical_deal"], &pass_a, &pass_b);
     let fixes = conform::conform_document(&mut document);
     if fixes > 0 {
         eprintln!("[pipeline] mechanical conform applied {fixes} fixes");
@@ -1383,14 +1384,24 @@ fn pass_b_economics_prompt(context: &PassBContext<'_>) -> String {
     let mut prompt = pass_b_prompt(
         context,
         prompts::PASS_B_ECONOMICS,
-        "{ \"valuations\": [...], \"phases\": [...], \"details\": {...}, \"kpis\": {...}, \"assertions\": [...], \"exit_sequence\": null | { \"version\": \"exit-sequence-v1\", \"steps\": [...] } }",
+        "{ \"valuations\": [...], \"phases\": [...], \"details\": {...}, \"kpis\": {...}, \"assertions\": [...], \"construction_budgets\": [...], \"development_cost_schedule\": null | {...}, \"developer_equity_schedule\": null | {...}, \"exit_sequence\": null | { \"version\": \"exit-sequence-v1\", \"steps\": [...] } }",
     );
-    let schema = contract::profile_schema()
-        .pointer("/properties/canonical_deal/properties/exit_sequence")
-        .cloned()
-        .unwrap_or(Value::Null);
-    prompt.push_str("\n\nCANONICAL EXIT SEQUENCE JSON SCHEMA (follow this shape):\n");
-    prompt.push_str(&serde_json::to_string_pretty(&schema).unwrap_or_else(|_| "null".to_string()));
+    let profile = contract::profile_schema();
+    let canonical = &profile["properties"]["canonical_deal"]["properties"];
+    prompt.push_str(&format!(
+        "\n\nCANONICAL EXIT SEQUENCE JSON SCHEMA:\n{}",
+        canonical["exit_sequence"]
+    ));
+    for field in [
+        "construction_budgets",
+        "development_cost_schedule",
+        "developer_equity_schedule",
+    ] {
+        prompt.push_str(&format!(
+            "\n\nJSON SCHEMA FOR {field}:\n{}",
+            canonical[field]
+        ));
+    }
     prompt
 }
 
@@ -1429,7 +1440,17 @@ async fn run_pass_b(
     };
     let corpus_text = corpus.render();
     let econ_prompt = pass_b_economics_prompt(&ctx);
-    let income_prompt = pass_b_prompt(&ctx, prompts::PASS_B_INCOME, "{ \"details\": {...} }");
+    let mut income_prompt = pass_b_prompt(
+        &ctx,
+        prompts::PASS_B_INCOME,
+        "{ \"details\": {...}, \"assertions\": [...] }",
+    );
+    let profile = contract::profile_schema();
+    let assertion_schema =
+        &profile["properties"]["canonical_deal"]["properties"]["assertions"]["items"];
+    income_prompt.push_str(&format!(
+        "\n\nATOMIC ASSERTION JSON SCHEMA:\n{assertion_schema}"
+    ));
     let parties_prompt = pass_b_prompt(&ctx, prompts::PASS_B_PARTIES, "{ \"details\": {...} }");
 
     let (econ, income, parties) = tokio::join!(
@@ -1446,7 +1467,15 @@ async fn run_pass_b(
         ("parties", parties),
     ] {
         match res {
-            Ok((v, retry)) => {
+            Ok((mut v, retry)) => {
+                if name == "income" {
+                    let rejected = verify_income_sources(&mut v, corpus);
+                    if rejected > 0 {
+                        notes.push(format!(
+                            "details/income: rejected {rejected} unverifiable source anchors"
+                        ));
+                    }
+                }
                 if let Some(r) = retry {
                     notes.push(format!("details/{name}: {r}"));
                 }
@@ -1470,6 +1499,102 @@ async fn run_pass_b(
         results[2].1.as_ref(),
     );
     Ok((merged, notes))
+}
+
+/// Only pass through income assertions and PDF row anchors whose cited
+/// text occurs on exactly one specified page in the supplied corpus.
+fn verify_income_sources(income: &mut Value, corpus: &Corpus) -> usize {
+    let normalized = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let pages: Vec<_> = corpus
+        .pages
+        .iter()
+        .map(|page| {
+            (
+                (page.doc_name.as_str(), page.page_label.as_str()),
+                normalized(&page.text),
+            )
+        })
+        .collect();
+    let anchored = |file: &Value, page: &Value, sheet: &Value, quote: &Value| {
+        let Some(file) = file.as_str() else {
+            return false;
+        };
+        let label = page
+            .as_u64()
+            .filter(|number| *number > 0)
+            .map(|number| number.to_string())
+            .or_else(|| {
+                sheet
+                    .as_str()
+                    .filter(|name| !name.trim().is_empty())
+                    .map(str::to_owned)
+            });
+        let Some(label) = label else { return false };
+        let quote = normalized(quote.as_str().unwrap_or_default());
+        if quote.is_empty() {
+            return false;
+        }
+        let mut matching = pages
+            .iter()
+            .filter(|((name, page_label), _)| *name == file && *page_label == label.as_str());
+        matching
+            .next()
+            .is_some_and(|(_, text)| text.contains(&quote))
+            && matching.next().is_none()
+    };
+    let mut rejected = 0;
+    if let Some(assertions) = income.get_mut("assertions").and_then(Value::as_array_mut) {
+        let before = assertions.len();
+        assertions.retain(|assertion| {
+            assertion["evidence"].as_array().is_some_and(|evidence| {
+                !evidence.is_empty()
+                    && evidence.iter().all(|anchor| {
+                        let has_location = anchor["pdf_page"].as_u64().is_some()
+                            || anchor["cell_ids"].as_array().is_some_and(|cells| {
+                                !cells.is_empty()
+                                    && cells.iter().all(|cell| {
+                                        cell.as_str()
+                                            .is_some_and(|coordinate| !coordinate.trim().is_empty())
+                                    })
+                            });
+                        has_location
+                            && anchored(
+                                &anchor["file_id"],
+                                &anchor["pdf_page"],
+                                &anchor["sheet_name"],
+                                &anchor["quote"],
+                            )
+                    })
+            })
+        });
+        rejected += before - assertions.len();
+    }
+    if let Some(rows) = income
+        .pointer_mut("/details/commercial_units/value")
+        .and_then(Value::as_array_mut)
+    {
+        for row in rows.iter_mut().filter_map(Value::as_object_mut) {
+            if !row.contains_key("source_page")
+                && !row.contains_key("evidence_text")
+                && !row.contains_key("source_file_id")
+            {
+                continue;
+            }
+            let field = |key| row.get(key).unwrap_or(&Value::Null);
+            if !anchored(
+                field("source_file_id"),
+                field("source_page"),
+                &Value::Null,
+                field("evidence_text"),
+            ) {
+                for key in ["source_page", "evidence_text", "source_file_id"] {
+                    row.remove(key);
+                }
+                rejected += 1;
+            }
+        }
+    }
+    rejected
 }
 
 /// Map a pass-A document-annotation role onto the canonical DocumentType
@@ -1602,13 +1727,29 @@ fn object_field(v: Option<&Value>, key: &str) -> Value {
 /// economics → income → parties order.
 fn merge_pass_b(econ: Option<&Value>, income: Option<&Value>, parties: Option<&Value>) -> Value {
     let passes = [econ, income, parties];
+    let assertions: Vec<_> = [econ, income]
+        .into_iter()
+        .flatten()
+        .filter_map(|part| part["assertions"].as_array())
+        .flatten()
+        .cloned()
+        .collect();
     let mut merged = json!({
         "valuations": array_field(econ, "valuations"),
         "phases": array_field(econ, "phases"),
-        "assertions": array_field(econ, "assertions"),
+        "assertions": assertions,
         "kpis": object_field(econ, "kpis"),
         "exit_sequence": econ.and_then(|value| value.get("exit_sequence")).cloned().unwrap_or(Value::Null),
     });
+    for field in [
+        "construction_budgets",
+        "development_cost_schedule",
+        "developer_equity_schedule",
+    ] {
+        if let Some(value) = econ.and_then(|pass| pass.get(field)) {
+            merged[field] = value.clone();
+        }
+    }
     let mut details = serde_json::Map::new();
     let mut keys: Vec<String> = Vec::new();
     for r in passes.iter().flatten() {
@@ -1621,7 +1762,12 @@ fn merge_pass_b(econ: Option<&Value>, income: Option<&Value>, parties: Option<&V
         }
     }
     for k in keys {
-        for r in passes.iter().flatten() {
+        let sources = if k == "commercial_units" {
+            [income, econ, parties]
+        } else {
+            passes
+        };
+        for r in sources.iter().flatten() {
             let Some(v) = r.get("details").and_then(|d| d.get(&k)) else {
                 continue;
             };
@@ -1634,6 +1780,56 @@ fn merge_pass_b(econ: Option<&Value>, income: Option<&Value>, parties: Option<&V
     }
     merged["details"] = Value::Object(details);
     merged
+}
+
+/// Carry sourced records through the production assembly boundary. Each
+/// field has one owner so competing schedules are not spliced together.
+fn carry_structured_inputs(canonical: &mut Value, structure: &Value, economics: &Value) {
+    for key in [
+        "assets",
+        "tranches",
+        "facility_parties",
+        "agreements",
+        "covenants",
+        "conditions_precedent",
+        "prepayment_terms",
+        "obligations",
+        "legal_entities",
+        "security_classes",
+        "ownership_interests",
+        "capital_commitments",
+        "economic_events",
+        "economic_rights",
+        "waterfall_definitions",
+        "funding_order",
+        "funding_order_evidence",
+    ] {
+        if let Some(records) = structure.get(key).filter(|value| value.is_array()) {
+            canonical[key] = records.clone();
+        }
+    }
+    if let Some(scope) = structure
+        .get("deal_scope")
+        .filter(|value| value.is_object())
+    {
+        canonical["deal_scope"] = scope.clone();
+    }
+    for key in [
+        "construction_budgets",
+        "development_cost_schedule",
+        "developer_equity_schedule",
+    ] {
+        let schedule = |value: &Value| {
+            value.is_object() || value.as_array().is_some_and(|rows| !rows.is_empty())
+        };
+        if let Some(value) = [economics, structure]
+            .into_iter()
+            .filter_map(|pass| pass.get(key))
+            .find(|value| schedule(value))
+        {
+            canonical[key] = value.clone();
+        }
+    }
 }
 
 fn canonical_exit_sequence(pass_b: &Value) -> Value {
@@ -2364,6 +2560,119 @@ mod tests {
         assert_eq!(m["details"]["market_value"]["value"]["amount"], "100");
         // economics had tenure empty → income's non-empty wins over parties
         assert_eq!(m["details"]["tenure"]["value"], "freehold");
+    }
+
+    #[test]
+    fn assembly_preserves_producer_owned_funding_and_contract_records() {
+        let structure = json!({
+            "assets": [{"id": "secured_asset"}],
+            "deal_scope": {"asset_ids": ["secured_asset"]},
+            "facility_parties": [{"id": "borrower_role"}],
+            "funding_order": ["developer_equity", "senior"],
+            "funding_order_evidence": [{"file_id": "funding.xlsx", "quote": "Equity first"}],
+            "developer_equity_schedule": {"schedule_coverage": "partial"},
+            "construction_budgets": [{"id": "structure_only_budget"}],
+            "agreements": [{"id": "signed_agreement"}],
+            "conditions_precedent": [{"id": "title_condition"}],
+            "ownership_interests": [{"id": "investor_shares"}],
+            "capital_commitments": [{"id": "signed_commitment", "commitment_type": "committed"}],
+            "economic_events": [{"id": "funded_equity", "event_type": "contribution"}],
+            "waterfall_definitions": [{"id": "agreement_waterfall"}]
+        });
+        let economics = json!({
+            "construction_budgets": [{"id": "cost_plan_budget"}],
+            "development_cost_schedule": {"id": "cost_schedule"}
+        });
+        let pass_b = merge_pass_b(Some(&economics), None, None);
+        let mut canonical = json!({"construction_budgets": [], "deal_scope": null});
+        carry_structured_inputs(&mut canonical, &structure, &pass_b);
+        assert_eq!(canonical["funding_order"], structure["funding_order"]);
+        assert_eq!(
+            canonical["funding_order_evidence"],
+            structure["funding_order_evidence"]
+        );
+        assert_eq!(
+            canonical["construction_budgets"],
+            economics["construction_budgets"]
+        );
+        assert_eq!(
+            canonical["development_cost_schedule"],
+            economics["development_cost_schedule"]
+        );
+        assert_eq!(
+            canonical["developer_equity_schedule"],
+            structure["developer_equity_schedule"]
+        );
+        assert_eq!(canonical["facility_parties"], structure["facility_parties"]);
+        assert_eq!(canonical["agreements"], structure["agreements"]);
+        assert_eq!(
+            canonical["conditions_precedent"],
+            structure["conditions_precedent"]
+        );
+        assert_eq!(canonical["deal_scope"], structure["deal_scope"]);
+        for key in [
+            "ownership_interests",
+            "capital_commitments",
+            "economic_events",
+            "waterfall_definitions",
+        ] {
+            assert_eq!(canonical[key], structure[key]);
+        }
+        assert!(canonical.get("prepayment_terms").is_none());
+    }
+
+    #[test]
+    fn income_pass_keeps_source_anchored_tenancies_and_comparables() {
+        let corpus = Corpus::from_pages(vec![
+            crate::documents::DocPage {
+                doc_name: "pack.pdf".into(),
+                page_label: "6".into(),
+                text: "Unit 1 & 2  Tenant Ltd  03.02.2006  02.02.2031  £333,300".into(),
+            },
+            crate::documents::DocPage {
+                doc_name: "pack.pdf".into(),
+                page_label: "7".into(),
+                text: "Q1 2026 Unit 7 achieved £15.50 per sq ft".into(),
+            },
+        ]);
+        let row_quote = "Unit 1 & 2 Tenant Ltd 03.02.2006 02.02.2031 £333,300";
+        let income_anchor = |id: &str, page: u64, quote: &str| {
+            json!({
+                "id": id,
+                "evidence": [{"file_id": "pack.pdf", "pdf_page": page, "quote": quote}]
+            })
+        };
+        let mut income = json!({
+            "details": { "commercial_units": { "value": [{
+                "unit_identifier": "Unit 1 & 2",
+                "physical_unit_count": 2,
+                "source_file_id": "pack.pdf",
+                "source_page": 6,
+                "evidence_text": row_quote,
+            }, {
+                "unit_identifier": "Unit 3",
+                "source_file_id": "pack.pdf",
+                "source_page": 7,
+                "evidence_text": row_quote,
+            }] } },
+            "assertions": [
+                income_anchor("income:lease", 6, "02.02.2031"),
+                income_anchor("income:comparable", 7, "Q1 2026 Unit 7"),
+                income_anchor("income:wrong-page", 6, "Q1 2026 Unit 7"),
+            ],
+        });
+        assert_eq!(verify_income_sources(&mut income, &corpus), 2);
+        let econ = json!({"details": {"commercial_units": {"value": [{"unit_identifier": "summary"}]}},
+            "assertions": [{"id": "economics:price"}]});
+        let merged = merge_pass_b(Some(&econ), Some(&income), None);
+        let rows = &merged["details"]["commercial_units"]["value"];
+        assert_eq!(rows[0]["source_page"], 6);
+        assert_eq!(rows[0]["physical_unit_count"], 2);
+        assert_eq!(rows[1]["unit_identifier"], "Unit 3");
+        assert!(rows[1].get("source_page").is_none());
+        assert_eq!(merged["assertions"].as_array().unwrap().len(), 3);
+        assert_eq!(merged["assertions"][1]["id"], "income:lease");
+        assert_eq!(merged["assertions"][2]["id"], "income:comparable");
     }
 
     #[test]
